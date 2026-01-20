@@ -1,0 +1,7 @@
+.git
+**/.git
+data/
+pool-logs/
+pool-config/
+**/node_modules/
+**/*.log
