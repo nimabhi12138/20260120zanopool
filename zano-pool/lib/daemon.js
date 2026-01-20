@@ -131,12 +131,17 @@ function runZmq() {
     let zmqDaemon = require("./zmqDaemon.js")
     let zmqDirector = zmqDaemon.startZMQ()
     zmqDirector.subscribe(x => {
-                        let json = JSON.parse(x.toString()).result
-                        process.send({
-                            type: 'BlockTemplate',
-                            block: json
-                        })
-                        log('info', logSystem, '%s ZMQ found new blockhashing_blob %s', [config.coin, json.blockhashing_blob]);
+                        try {
+                            let messageData = Array.isArray(x) ? x[x.length - 1].toString() : x.toString();
+                            let json = JSON.parse(messageData).result
+                            process.send({
+                                type: 'BlockTemplate',
+                                block: json
+                            })
+                            log('info', logSystem, '%s ZMQ found new blockhashing_blob %s', [config.coin, json.blockhashing_blob]);
+                        } catch (e) {
+                            log('error', logSystem, '%s ZMQ failed to parse message: %s. Raw data: %s', [config.coin, e.message, x.toString()]);
+                        }
                     })
     zmqDaemon.sendMessage('get_block_template', config.poolServer.poolAddress)
 }

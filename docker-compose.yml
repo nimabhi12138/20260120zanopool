@@ -1,6 +1,7 @@
+version: '3'
 services:
   zano-pool:
-    image: qszz888dsa/zano-pool:latest
+    image: qszz888dsa/zano-pool:v1.2
     container_name: zano-pool
     restart: unless-stopped
     environment:
@@ -10,17 +11,14 @@ services:
       DAEMON_RPC_PORT: "11211"
       POOL_CONFIG: /config/config.json
     volumes:
-      - ${POOL_BASE:-/root/POOL}/pool-config:/config
-      - ${POOL_BASE:-/root/POOL}/data/zano:/data/zano
-      - ${POOL_BASE:-/root/POOL}/data/wallet:/data/wallet
-      - ${POOL_BASE:-/root/POOL}/data/redis:/data/redis
-      - ${POOL_BASE:-/root/POOL}/pool-logs:/opt/pool/logs
+      - /root/POOL/pool-config:/config
+      - /root/POOL/data/zano:/data/zano
+      - /root/POOL/data/wallet:/data/wallet
+      - /root/POOL/data/redis:/data/redis
+      - /root/POOL/pool-logs:/opt/pool/logs
     ports:
       - "11121:11121"
       - "3336:3336"
       - "3337:3337"
       - "3338:3338"
       - "2117:2117"
-      # Optional: expose daemon RPC or API SSL if you need them
-      # - "11211:11211"
-      # - "2119:2119"

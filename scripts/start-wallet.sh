@@ -30,13 +30,13 @@ wait_for_port() {
 }
 
 generate_password() {
-  LC_ALL=C od -An -N32 -tx1 /dev/urandom | tr -d ' \n'
+  LC_ALL=C od -An -N16 -tx1 /dev/urandom | tr -d ' \n'
 }
 
 ensure_wallet_password() {
   local pwd_dir
 
-  if [ -n "${WALLET_PASSWORD}" ] && [ "${WALLET_PASSWORD}" != "change-me" ]; then
+  if [ -n "${WALLET_PASSWORD}" ] && [ "${WALLET_PASSWORD}" != "change-me" ] && [ "${WALLET_PASSWORD}" != "" ]; then
     return 0
   fi
 
@@ -136,8 +136,22 @@ fi
 if [ ! -f "${WALLET_FILE}" ]; then
   echo "Wallet file not found, creating new wallet at ${WALLET_FILE}"
 
-  address_output="$(/opt/zano/simplewallet \
+  # Step 1: Generate the wallet
+  # simplewallet might return non-zero even on success when using --command exit
+  /opt/zano/simplewallet \
     --generate-new-wallet="${WALLET_FILE}" \
+    --password="${WALLET_PASSWORD}" \
+    --daemon-address="${DAEMON_RPC_ADDR}" \
+    --command exit || true
+
+  if [ ! -f "${WALLET_FILE}" ]; then
+    echo "Failed to generate new wallet (file not found)." >&2
+    exit 1
+  fi
+
+  # Step 2: Extract the address
+  address_output="$(/opt/zano/simplewallet \
+    --wallet-file="${WALLET_FILE}" \
     --password="${WALLET_PASSWORD}" \
     --daemon-address="${DAEMON_RPC_ADDR}" \
     --command address 2>&1)"
@@ -174,5 +188,4 @@ exec /opt/zano/simplewallet \
   --daemon-address="${DAEMON_RPC_ADDR}" \
   --rpc-bind-ip="${WALLET_RPC_BIND_IP}" \
   --rpc-bind-port="${WALLET_RPC_PORT}" \
-  --data-dir=/data/zano \
   --log-level=0
